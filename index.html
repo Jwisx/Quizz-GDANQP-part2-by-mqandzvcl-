@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ôn tập Trắc nghiệm - Học phần 2</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6; /* gray-100 */
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .question-card {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+
+        .option-btn {
+            transition: all 0.2s ease-in-out;
+        }
+        
+        .option-btn.disabled {
+            pointer-events: none;
+        }
+
+        /* Styles for Correct/Incorrect Feedback */
+        .option-correct {
+            background-color: #dcfce7 !important; /* green-100 */
+            border-color: #22c55e !important; /* green-500 */
+            color: #15803d !important; /* green-700 */
+            box-shadow: 0 0 0 1px #22c55e;
+        }
+        
+        .option-incorrect {
+            background-color: #fee2e2 !important; /* red-100 */
+            border-color: #ef4444 !important; /* red-500 */
+            color: #b91c1c !important; /* red-700 */
+        }
+
+        .option-dimmed {
+            opacity: 0.5;
+            background-color: #f9fafb;
+        }
+        
+        #progress-bar-fill {
+            transition: width 0.3s ease-in-out;
+        }
+    </style>
+</head>
+<body class="text-gray-800 antialiased flex flex-col min-h-screen">
+
+    <!-- Sticky Header: Thống kê & Tiến độ -->
+    <header class="sticky top-0 z-50 bg-white shadow-md border-b border-gray-200">
+        <div class="max-w-4xl mx-auto px-4 py-3 sm:py-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 sm:gap-0">
+                <h1 class="text-lg sm:text-xl font-bold text-indigo-700 w-full sm:w-auto text-center sm:text-left">
+                    <i class="fa-solid fa-graduation-cap mr-2"></i>Ôn Thi Học Phần 2
+                </h1>
+                
+                <div class="flex flex-row items-center gap-4 sm:gap-6 justify-center w-full sm:w-auto text-sm sm:text-base font-medium">
+                    <div class="flex items-center text-green-600 bg-green-50 px-3 py-1 rounded-full border border-green-100">
+                        <i class="fa-solid fa-check-circle mr-1.5"></i> 
+                        <span id="stat-correct">0</span>
+                    </div>
+                    <div class="flex items-center text-red-600 bg-red-50 px-3 py-1 rounded-full border border-red-100">
+                        <i class="fa-solid fa-times-circle mr-1.5"></i> 
+                        <span id="stat-incorrect">0</span>
+                    </div>
+                    <div class="flex items-center text-blue-600 bg-blue-50 px-3 py-1 rounded-full border border-blue-100">
+                        <i class="fa-solid fa-bullseye mr-1.5"></i> 
+                        <span id="stat-progress">0/120</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Progress Bar -->
+            <div class="w-full bg-gray-200 rounded-full h-2 mt-4 sm:mt-3 overflow-hidden">
+                <div id="progress-bar-fill" class="bg-indigo-600 h-2 rounded-full" style="width: 0%"></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toolbar Tiện ích -->
+    <section class="bg-white border-b border-gray-200 shadow-sm">
+        <div class="max-w-4xl mx-auto px-4 py-3 flex flex-wrap gap-2 justify-center sm:justify-start">
+            <button onclick="quizApp.shuffleQuestions()" class="flex-1 sm:flex-none px-4 py-2 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-2 border border-indigo-200 shadow-sm">
+                <i class="fa-solid fa-shuffle"></i> Đảo câu hỏi
+            </button>
+            <button onclick="quizApp.redoIncorrect()" id="btn-redo-wrong" class="flex-1 sm:flex-none px-4 py-2 bg-orange-50 text-orange-700 hover:bg-orange-100 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-2 border border-orange-200 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
+                <i class="fa-solid fa-rotate-left"></i> Làm lại câu sai
+            </button>
+            <button onclick="quizApp.resetAll()" class="flex-1 sm:flex-none px-4 py-2 bg-gray-50 text-gray-700 hover:bg-gray-100 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-2 border border-gray-200 shadow-sm">
+                <i class="fa-solid fa-power-off"></i> Làm lại từ đầu
+            </button>
+        </div>
+    </section>
+
+    <!-- Main Content: Danh sách câu hỏi -->
+    <main class="flex-grow max-w-4xl mx-auto w-full px-4 py-8">
+        <div id="quiz-container" class="space-y-6">
+            <!-- Câu hỏi sẽ được render ở đây qua JavaScript -->
+        </div>
+        
+        <!-- Nút cuộn lên đầu -->
+        <div class="mt-8 flex justify-center pb-12">
+            <button onclick="window.scrollTo({top: 0, behavior: 'smooth'})" class="px-6 py-3 bg-white border border-gray-300 shadow-sm text-gray-700 rounded-full font-medium hover:bg-gray-50 hover:text-indigo-600 transition flex items-center gap-2">
+                <i class="fa-solid fa-arrow-up"></i> Cuộn lên đầu
+            </button>
+        </div>
+    </main>
+
+    <script>
+        // 1. DỮ LIỆU CÂU HỎI VÀ ĐÁP ÁN (120 câu - Hoàn chỉnh 100%)
+        const rawQuizData = [
+            { id: 1, question: "Nội dung chính của chiến lược \"Diễn biến hoà bình\" là:", options: { A: "Chủ nghĩa đế quốc dùng sức mạnh quân sự để phá hoại, làm suy yếu từ bên trong các nước xã hội chủ nghĩa", B: "Kẻ thù sử dụng mọi thủ đoạn chính trị để phá hoại, làm suy yếu từ bên trong các nước xã hội chủ nghĩa", C: "Kẻ thù sử dụng mọi thủ đoạn kinh tế, chính trị, tư tưởng, văn hoá, xã hội, đối ngoại, an ninh... để phá hoại, làm suy yếu từ bên trong các nước xã hội chủ nghĩa.", D: "Dùng sức mạnh quân sự kết hợp trừng phạt kinh tế các nước" }, correct: "C" },
+            { id: 2, question: "Chiến lược \"Diễn biến hoà bình\" là gì?", options: { A: "Là chiến lược cơ bản nhằm lật đổ chế độ chính trị của các nước tiến bộ, trước hết là các nước xã hội chủ nghĩa từ bên trong bằng biện pháp phi quân sự do chủ nghĩa đế quốc và các thế lực phản động tiến hành.", B: "Là chiến lược quân sự dùng bạo lực để lật đổ chế độ chính trị các nước", C: "Là chiến lược gây rối và bạo loạn chính trị lôi kéo chống phá từ bên trong các nước xã hội chủ nghĩa", D: "Là chiến lược thù địch của chủ nghĩa đế quốc đứng đầu là đế quốc Mỹ tấn công quân sự các nước xã hội chủ nghĩa" }, correct: "A" },
+            { id: 3, question: "Bạo loạn lật đổ là gì:", options: { A: "Là hành động gây rối có vũ trang làm phức tạp tình hình an ninh chính trị, trật tự xã hội", B: "Là hoạt động tấn công vũ trang của các thế lực phản động lật đổ chính quyền", C: "Là hành động chống phá bằng bạo lực có tổ chức do lực lượng phản động hay lực lượng ly khai, đối lập trong nước hoặc cấu kết với nước ngoài tiến hành gây rối loạn an ninh chính trị trật tự an toàn xã hội hoặc lật đổ chính quyền ở địa phương hay trung ương.", D: "Là hành động chống phá có tổ chức của lực lượng ly khai lật đổ chính quyền" }, correct: "C" },
+            { id: 4, question: "Mục đích của Bạo loạn lật đổ là gì?", options: { A: "Là đòn tấn công vũ trang nhằm lật đổ chính quyền địa phương hoặc trung ương", B: "Là nhằm lật đổ chính quyền tiến bộ thiết lập chính quyền phản động ở địa phương hoặc trung ương.", C: "Là hoạt động có tổ chức vũ trang nhằm gây rối trật tự xã hội ở địa phương", D: "Là hành động kết hợp đấu tranh chính trị và tấn công vũ trang nhằm lật đổ chính quyền từ địa phương đến trung ương" }, correct: "B" },
+            { id: 5, question: "Bạo loạn lật đổ và gây rối khác nhau như thế nào?", options: { A: "Khác nhau về bản chất, mục đích, quy mô và thủ đoạn", B: "Khác nhau về bản chất, mục đích, phạm vi.", C: "Khác nhau về bản chất, mục đích, phạm vi, quy mô, thời gian và cách thức tổ chức.", D: "Khác nhau về quy mô tổ chức, cách thức hoạt động và lực lượng" }, correct: "C" },
+            { id: 6, question: "Âm mưu của chiến lược \"Diễn biến hòa bình\" đối với Việt Nam là gì?", options: { A: "Là thực hiện đa nguyên chính trị, đa đảng đối lập, xóa bỏ Đảng Cộng sản Việt Nam", B: "Xóa bỏ chế độ xã hội chủ nghĩa để xây dựng chế độ tư bản chủ nghĩa.", C: "Tăng cường sự lệ thuộc chế độ chính trị và kinh tế vào chủ nghĩa đế quốc.", D: "Là thực hiện âm mưu xóa bỏ vai trò lãnh đạo của Đảng, xóa bỏ chế độ XHCN, lái nước ta đi theo con đường TBCN và lệ thuộc vào chủ nghĩa đế quốc." }, correct: "D" },
+            { id: 7, question: "Mục tiêu của chiến lược \"DBHB\" mà các thế lực thù địch tiến hành ở Việt Nam?", options: { A: "Là lái kinh tế nước ta theo con đường Chủ nghĩa tư bản đã định.", B: "Là làm chuyển hóa chế độ XHCN ở nước ta theo con đường TBCN.", C: "Là làm chuyển hóa nền kinh tế nước ta theo kinh tế Tư bản", D: "Là thúc đẩy tự do tư bản và giao dịch hàng hóa quốc tế" }, correct: "B" },
+            { id: 8, question: "Giải pháp phòng, chống chiến lược \"diễn biến hòa bình\", bạo loạn lật đổ ở Việt Nam hiện nay?", options: { A: "6 giải pháp", B: "7 giải pháp", C: "8 giải pháp", D: "9 giải pháp" }, correct: "B" },
+            { id: 9, question: "Nhiệm vụ phòng, chống chiến lược \"diễn biến hòa bình\", bạo loạn lật đổ của Đảng và Nhà nước ta?", options: { A: "Chủ động đấu tranh ngăn chặn và xử lý có hiệu quả hành vi chống phá của địch", B: "Xử lí nhanh chóng, hiệu quả khi có bạo loạn xảy ra và luôn bảo vệ tốt chính trị nội bộ", C: "Chủ động phát hiện âm mưu, thủ đoạn chống phá của các thế lực thù địch đối với nước ta, kịp thời tiến công ngay từ đầu.", D: "Chủ động phát hiện âm mưu, thủ đoạn chống phá của các thế lực thù địch đối với nước ta, kịp thời tiến công ngay từ đầu. Xử lí nhanh chóng, hiệu quả khi có bạo loạn xảy ra và luôn bảo vệ tốt chính trị nội bộ." }, correct: "D" },
+            { id: 10, question: "Phương châm đúng trong phòng, chống chiến lược \"diễn biến hòa bình\", bạo loạn lật đổ của Đảng và Nhà nước ta?", options: { A: "Chủ động, kiên quyết khôn khéo xử trí linh hoạt các tình huống.", B: "Chủ động, kiên quyết giải quyết các vụ gây rối, không để phát triển thành bạo loạn.", C: "Xây dựng lực lượng quân sự đủ mạnh, tiến lên giành thắng lợi.", D: "Chủ động, kiên quyết khôn khéo xử trí linh hoạt các tình huống và giải quyết hậu quả kịp thời khi có bạo loạn xảy ra, giải quyết các vụ gây rối, không để phát triển thành bạo loạn." }, correct: "D" },
+            { id: 11, question: "Phương châm đúng trong phòng, chống chiến lược \"diễn biến hòa bình\", bạo loạn lật đổ của Đảng và Nhà nước ta?", options: { A: "Xây dựng tiềm lực mọi mặt vững mạnh của đất nước, tranh thủ sự ủng hộ của nhân dân trong nước và quốc tế, kịp thời làm thất bại mọi âm mưu, thủ đoạn chống phá của kẻ thù đối với Việt Nam.", B: "Xây dựng tiềm lực kinh tế vững chắc, đủ khả năng hội nhập kinh tế quốc tế", C: "Xây dựng năng lực tác chiến và chiến đấu thắng lợi trước kẻ thù.", D: "Cả 3 câu trên đều đúng." }, correct: "A" },
+            { id: 12, question: "Tìm các câu trả lời sai: Nội dung chính của chiến lược \"Diễn biến hòa bình\" là gì?", options: { A: "Phá hoại làm suy yếu từ bên trong các nước xã hội chủ nghĩa.", B: "Kích động mâu thuẫn bên trong xã hội.", C: "Làm thay đổi chế độ xã hội từ chủ nghĩa tư bản sang chủ nghĩa xã hội.", D: "Coi trọng khích lệ lối sống tư sản làm phai nhạt lý tưởng xã hội chủ nghĩa." }, correct: "C" },
+            { id: 13, question: "Tìm câu trả lời sai: Nội dung chính của chiến lược \"Diễn biến hòa bình\" là gì?", options: { A: "Phá hoại làm suy yếu từ bên trong các nước xã hội chủ nghĩa.", B: "Dùng các thủ đoạn làm suy yếu từ bên trong các nước tư bản chủ nghĩa.", C: "Kích động các mâu thuẫn bên trong xã hội.", D: "Coi trọng khích lệ lối sống tư sản làm phai nhạt mục tiêu xã hội chủ nghĩa." }, correct: "B" },
+            { id: 14, question: "Tìm câu trả lời sai: Hình thức bạo loạn lật đổ là gì?", options: { A: "Bạo loạn chính trị.", B: "Bạo loạn vũ trang.", C: "Bạo loạn chính trị kết hợp với kinh tế.", D: "Bạo loạn chính trị kết hợp với vũ trang." }, correct: "C" },
+            { id: 15, question: "Tìm câu trả lời sai: Mục tiêu nhất quán của chủ nghĩa đế quốc và các thế lực thù địch trong sử dụng chiến lược \"Diễn biến hòa bình\" đối với Việt Nam là thực hiện âm mưu?", options: { A: "Xóa bỏ vai trò của Đảng Cộng sản Việt Nam.", B: "Xóa bỏ chế độ của xã hội chủ nghĩa ở Việt Nam.", C: "Lái nước ta đi theo con đường chủ nghĩa tư bản và lệ thuộc vào chủ nghĩa tư bản.", D: "Đưa nước ta đi lên xã hội chủ nghĩa." }, correct: "D" },
+            { id: 16, question: "Tìm câu trả lời sai: Thủ đoạn về kinh tế của chiến lược \"Diễn biến hòa bình\" là gì?", options: { A: "Làm chuyển hóa nền kinh tế thị trường định hướng xã hội chủ nghĩa theo kinh tế tư bản chủ nghĩa.", B: "Khích lệ kinh tế tư nhân phát triển, từng bước làm mất vai trò chủ đạo của kinh tế nhà nước.", C: "Khích lệ kinh tế nhà nước phát triển, làm mất vai trò của kinh tế tư nhân.", D: "Lợi dụng giúp đỡ viện trợ kinh tế để ra sức ép với Việt Nam." }, correct: "C" },
+            { id: 17, question: "Tìm câu trả lời sai: Thủ đoạn về chính trị của chiến lược \"Diễn biến hòa bình\" đối với Việt Nam là gì?", options: { A: "Kích động đòi thực hiện chế độ \"Đa nguyên chính trị đa đảng đối lập\".", B: "Kích động đòi tự do hóa về mọi mặt đời sống xã hội.", C: "Từng bước xóa bỏ vai trò lãnh đạo của Đảng Cộng sản, chế độ xã hội chủ nghĩa.", D: "Tuyên truyền tập hợp đoàn kết các dân tộc xung quanh Đảng Cộng sản." }, correct: "D" },
+            { id: 18, question: "Tìm câu trả lời sai: Thủ đoạn về tư tưởng văn hóa của chiến lược \"Diễn biến hòa bình\" là gì?", options: { A: "Ra sức truyền bá tư tưởng Cộng sản vào quần chúng nhân dân.", B: "Thực hiện nhiều hoạt động nhằm xóa bỏ chủ nghĩa Mác - Lênin và tư tưởng Hồ Chí Minh.", C: "Du nhập những sản phẩm văn hóa đồi trụy, lối sống phương tây.", D: "Kích động lối sống tư sản làm phai mờ bản sắc văn hóa dân tộc ta." }, correct: "A" },
+            { id: 19, question: "Tìm câu trả lời sai: Thủ đoạn trên lĩnh vực quốc phòng an ninh trong chiến lược \"Diễn biến hòa bình\" đối với cách mạng Việt Nam là gì?", options: { A: "Tăng cường các hoạt động kích động, tập hợp xây dựng lực lượng bạo loạn.", B: "Phủ nhận và xoá bỏ lãnh đạo của Đảng Cộng sản trên mặt trận quốc phòng an ninh đối với lực lượng vũ trang.", C: "\"Phi chính trị hóa\" lực lượng vũ trang làm cho xa rời mục tiêu chiến đấu.", D: "Tăng cường sự lãnh đạo của Đảng với lực lượng vũ trang." }, correct: "D" },
+            { id: 20, question: "Tìm câu trả lời sai: Quan điểm chỉ đạo của Đảng, Nhà nước ta trong đấu tranh chống chiến lược \"Diễn biến hòa bình\" bạo loạn lật đổ hiện nay như thế nào?", options: { A: "Là cuộc đấu tranh giai cấp, đấu tranh dân tộc gay go, quyết liệt, lâu dài và phức tạp trên mọi lĩnh vực của đời sống xã hội.", B: "Là cấp bách hàng đầu trong nhiệm vụ quốc phòng an ninh hiện nay để bảo vệ vững chắc Tổ quốc xã hội chủ nghĩa.", C: "Phát huy sức mạnh khối đại đoàn kết toàn dân, của cả hệ thống chính trị dưới sự lãnh đạo của Đảng Cộng sản Việt Nam.", D: "Tăng cường mua sắm vũ khí, trang thiết bị hiện đại để bảo vệ Tổ quốc." }, correct: "D" },
+            { id: 21, question: "Tìm câu trả lời sai: Thủ đoạn trên lĩnh vực quốc phòng an ninh trong chiến lược \"Diễn biến hòa bình\" đối với cách mạng Việt Nam là gì?", options: { A: "Xâm nhập tăng cường hoạt động tình báo thu thập bí mật quốc gia.", B: "Kích động đòi phủ nhận vai trò lãnh đạo của Đảng Cộng sản trên mặt trận quốc phòng an ninh đối với lực lượng vũ trang.", C: "Tăng cường sự lãnh đạo của Đảng với lực lượng vũ trang.", D: "Thực hiện \"Phi chính trị hóa\" làm cho lực lượng vũ trang xa rời mục tiêu chiến đấu." }, correct: "C" },
+            { id: 22, question: "Tìm câu trả lời sai: Giải pháp phòng chống chiến lược \"Diễn biến hòa bình\" bạo loạn lật đổ ở Việt Nam hiện nay là?", options: { A: "Xây dựng phương pháp bảo vệ Tổ quốc cho học sinh, sinh viên.", B: "Xây dựng ý thức bảo vệ Tổ quốc cho toàn dân.", C: "Đẩy lùi tệ quan liêu, tham nhũng tiêu cực trong xã hội.", D: "Nâng cao nhận thức về âm mưu, thủ đoạn của các thế lực thù địch." }, correct: "A" },
+            { id: 23, question: "Tìm câu trả lời đúng: Dân tộc là gì?", options: { A: "Là một số người sống trên một vùng đất.", B: "Là một quốc gia có nhiều dân cư sinh sống.", C: "Là cộng đồng người ổn định hình thành trong lịch sử tạo lập một quốc gia trên cơ sở cộng đồng bền vững về lãnh thổ quốc gia, kinh tế, ngôn ngữ...", D: "Là một cộng đồng có chung nền văn hóa." }, correct: "C" },
+            { id: 24, question: "Đặc điểm các dân tộc Việt Nam?", options: { A: "Các dân tộc ở Việt Nam có trình độ phát triển kinh tế-xã hội không đều nhau.", B: "Các dân tộc ở Việt Nam có trình độ phát triển kinh tế xã hội đồng đều nhau.", C: "Các dân tộc ở Việt Nam có trình độ văn hoá, xã hội phát triển đều nhau.", D: "Các dân tộc ở Việt Nam cư trú riêng rẽ với cách thức sinh hoạt riêng." }, correct: "A" },
+            { id: 25, question: "Tìm câu trả lời sai: Quan điểm tư tưởng Hồ Chí Minh về giải quyết vấn đề dân tộc?", options: { A: "Đoàn kết dân tộc là sức mạnh vô địch.", B: "Đoàn kết dân tộc và đoàn kết quốc tế là yêu cầu khách quan.", C: "Bình đẳng, đoàn kết, tôn trọng giúp đỡ nhau cùng phát triển.", D: "Bình đẳng, đoàn kết không phải là sức mạnh để giải quyết các vấn đề về dân tộc." }, correct: "D" },
+            { id: 26, question: "Đặc điểm các dân tộc Việt Nam?", options: { A: "Kinh tế phát triển đồng đều.", B: "Các dân tộc sống riêng rẽ theo vùng miền với cách thức canh tác riêng.", C: "Các dân tộc ở Việt Nam cư trú phân tán và xen kẽ nhau.", D: "Các dân tộc chỉ tập trung đoàn kết trong đấu tranh dựng nước và giữ nước." }, correct: "C" },
+            { id: 27, question: "Đặc điểm các dân tộc Việt Nam?", options: { A: "Kinh tế phát triển đồng đều.", B: "Có truyền thống đoàn kết, gắn bó xây dựng khi chiến đấu giữ nước.", C: "Có quy mô dân số đồng đều.", D: "Có tập quán thống nhất." }, correct: "B" },
+            { id: 28, question: "Tìm câu trả lời đúng: Dân tộc nào ở Việt Nam sống chủ yếu ở vùng đồng bằng và ven biển?", options: { A: "Dân tộc H'Mông.", B: "Dân tộc Thái.", C: "Dân tộc Kinh.", D: "Dân tộc Tày." }, correct: "C" },
+            { id: 29, question: "Tìm câu trả lời đúng về: Tôn giáo là gì?", options: { A: "Là hoạt động tôn thờ, học tập giáo lý, giáo luật và tổ chức lễ nghi.", B: "Là hoạt động cúng bái và nghi lễ mang tính thần bí, bí mật.", C: "Là niềm tin của con người tồn tại với hệ thống quan niệm và hoạt động bao gồm đối tượng tôn thờ, giáo lý, giáo luật, lễ nghi và tổ chức.", D: "Là cộng đồng người cùng chung sống và thờ cúng tại một nơi thờ tự tôn nghiêm" }, correct: "C" },
+            { id: 30, question: "Tìm câu trả lời đúng về: Tín ngưỡng là gì?", options: { A: "Là hoạt động tôn thờ, giáo lý, giáo luật, lễ nghi và tổ chức.", B: "Là niềm tin của con người được thể hiện thông qua những lễ nghi gắn liền với phong tục, tập quán", C: "Là hoạt động nghi thức cá nhân mang tính thần bí, bí mật.", D: "Là hoạt động con người cuồng tín mê muội vào đấng tối cao." }, correct: "B" },
+            { id: 31, question: "Tìm câu trả lời đúng về: quan điểm, chính sách tôn giáo của Đảng và Nhà nước ta hiện nay:", options: { A: "Mọi công dân không phân biệt tín ngưỡng có quyền và nghĩa vụ xây dựng và bảo vệ Tổ quốc.", B: "Mọi công dân không phân biệt dân tộc, tín ngưỡng có quyền và nghĩa vụ xây dựng và bảo vệ Tổ quốc.", C: "Mọi công dân không phân biệt có quyền và nghĩa vụ xây dựng và bảo vệ Tổ quốc.", D: "Mọi công dân không phân biệt tín ngưỡng, tôn giáo đều có quyền và nghĩa vụ xây dựng và bảo vệ Tổ quốc." }, correct: "D" },
+            { id: 32, question: "Tìm câu trả lời đúng về quan điểm, chính sách tôn giáo của Đảng và Nhà nước ta hiện nay:", options: { A: "Công tác tôn giáo là trách nhiệm của riêng lĩnh vực và tổ chức tôn giáo.", B: "Công tác tôn giáo là quyền tự do chỉ hành đạo tại cơ sở thờ tự.", C: "Công tác tôn giáo là quyền tự do chỉ hành đạo tại gia đình.", D: "Công tác tôn giáo là trách nhiệm của cả hệ thống chính trị." }, correct: "D" },
+            { id: 33, question: "Chiến lược \"Diễn biến hòa bình\" chống Việt Nam với phương châm lấy tôn giáo, dân tộc làm gì khi kết hợp với bạo loạn lật đổ?", options: { A: "Làm lực lượng đi đầu", B: "Làm lực lượng xung kích", C: "Làm ngòi phả", D: "Làm ngòi nổ" }, correct: "D" },
+            { id: 34, question: "Chiến lược \"Diễn biến hòa bình\" chống Việt Nam lợi dụng vấn đề tôn giáo, dân tộc nhằm mục tiêu gì?", options: { A: "Phá hoại tổ chức tôn giáo ở cơ sở", B: "Phá hoại an ninh chính trị, bộ máy chính quyền", C: "Phá hoại khối đại đoàn kết toàn dân tộc", D: "Kích động chia rẽ các dân tộc với nhau" }, correct: "C" },
+            { id: 35, question: "Chiến lược \"Diễn biến hòa bình\" chống Việt Nam kích động dân tộc thiểu số, tín đồ, chức sắc tôn giáo nhằm xóa bỏ gì?", options: { A: "Sự lãnh đạo của Đảng", B: "Sự điều hành của bộ máy chính trị", C: "Sự quản lý của cơ quan chức năng", D: "Sự quản lý của pháp luật" }, correct: "A" },
+            { id: 36, question: "Chiến lược \"Diễn biến hòa bình\" chống Việt Nam xác định tôn giáo là lực lượng gì tham gia chuyển hoá chính trị ở nước ta?", options: { A: "Là lực lượng đi đầu chống phá chính quyền", B: "Là mũi nhọn kích động chia rẽ hệ thống chính trị", C: "Là lực lượng đối trọng với Đảng, Nhà nước", D: "Là đội vũ trang hậu bị hỗ trợ gây rối bạo loạn" }, correct: "C" },
+            { id: 37, question: "Âm mưu lợi dụng vấn đề dân tộc, tôn giáo của các tổ chức phản động để thành lập cái gì chống phá cách mạng Việt Nam?", options: { A: "Lực lượng vũ trang đối lập", B: "Các mặt trận và Nhà nước tự trị", C: "Mặt trận giải phóng dân tộc và tôn giáo.", D: "Quân đội." }, correct: "B" },
+            { id: 38, question: "Thủ đoạn lợi dụng vấn đề dân tộc, tôn giáo chống phá cách mạng Việt Nam của các thế lực thù địch là: 1. Sử dụng chiêu bài \"nhân quyền\", \"dân chủ\", \"tự do\"; những vấn đề lịch sử để lại 2. Sử dụng lực lượng bạo động vũ trang gây rối trật tự an ninh 3. Đặc điểm văn hóa, tâm lí của đồng bào các dân tộc, các tôn giáo 4. Những thiếu sót trong thực hiện chính sách kinh tế - xã hội, chính sách dân tộc, tôn giáo của Đảng, Nhà nước ta", options: { A: "Nội dung 3 và 4 đúng.", B: "Nội dung 2, 3 và 4 đúng.", C: "Nội dung 1, 3 và 4 đúng.", D: "Nội dung 1 và 4 đúng." }, correct: "C" },
+            { id: 39, question: "Có bao nhiêu giải pháp cơ bản đấu tranh phòng, chống sự lợi dụng vấn đề dân tộc, tôn giáo chống phá cách mạng Việt Nam?", options: { A: "Có 05 giải pháp", B: "Có 06 giải pháp", C: "Có 07 giải pháp", D: "Có 08 giải pháp" }, correct: "A" },
+            { id: 40, question: "Tìm câu trả lời sai: Giải pháp cơ bản đấu tranh phòng, chống sự lợi dụng vấn đề dân tộc, tôn giáo chống phá cách mạng Việt Nam?", options: { A: "Tăng cường xây dựng củng cố khối đại đoàn kết toàn dân tộc, giữ vững ổn định chính trị-xã hội.", B: "Tăng cường sức mạnh vũ trang cho các tổ chức tôn giáo và các dân tộc.", C: "Chăm lo nâng cao đời sống vật chất tinh thần của đồng bào các dân tộc, các tôn giáo", D: "Ra sức tuyên truyền, quán triệt quan điểm, chính sách dân tộc, tôn giáo của Đảng, Nhà nước về âm mưu thủ đoạn lợi dụng vấn đề dân tộc, tôn giáo chống phá cách mạng Việt Nam của các thế lực thù địch." }, correct: "B" },
+            { id: 41, question: "Môi trường bao gồm các yếu tố nào bao quanh con người và ảnh hưởng đến con người được chỉ ra trong khái niệm môi trường?", options: { A: "Yếu tố cảnh vật tự nhiên", B: "Yếu tố không khí", C: "Vật chất tự nhiên và nhân tạo quan hệ mật thiết với nhau", D: "Yếu tố vật chất do con người tạo ra và cải tạo" }, correct: "C" },
+            { id: 42, question: "Vai trò của môi trường đối với con người? 1. Là nơi chứa đựng các nguồn tài nguyên cần thiết cho đời sống và sản xuất 2. Là nơi trao đổi thông tin, sinh hoạt cộng đồng 3. Là nơi chứa đựng các chất phế thải do con người tạo ra 4. Là nơi cung cấp sản phẩm", options: { A: "Nội dung 3 và 4 đúng.", B: "Nội dung 1 và 3 đúng.", C: "Nội dung 1, 3 và 4 đúng.", D: "Nội dung 1 và 4 đúng." }, correct: "B" },
+            { id: 43, question: "Pháp luật xử lý vi phạm nào trong lĩnh vực bảo vệ môi trường?", options: { A: "Chỉ xử lý vi phạm hành chính", B: "Xử lý vi phạm cải tạo lao động khắc phục hậu quả", C: "Xử lý khắc phục cải tạo môi trường", D: "Xử lý hình sự, vi phạm hành chính và trách nhiệm dân sự" }, correct: "D" },
+            { id: 44, question: "Tội phạm về môi trường gây ảnh hưởng xấu tới sự tồn tại, phát triển con người và sinh vật, mà theo quy định bị xử lý như thế nào?", options: { A: "Phải bị xử lý hình sự.", B: "Xử lý trách nhiệm dân sự", C: "Xử lý phạt hành chính", D: "Xử lý cải tạo lao động" }, correct: "A" },
+            { id: 45, question: "Hành vi gây ô nhiễm môi trường, hành vi vi phạm các quy định về quản lý chất thải sẽ bị xử lý như thế nào?", options: { A: "Xử lý cấm rời nơi cư trú", B: "Xử lý trách nhiệm dân sự", C: "Xử lý phạt hành chính", D: "Xử lý hình sự." }, correct: "C" },
+            { id: 46, question: "Hành vi vi phạm các quy định về thực hiện phòng, chống, khắc phục ô nhiễm, suy thoái, sự cố môi trường sẽ bị xử lý ra sao?", options: { A: "Xử phạt tù", B: "Xử lý phạt hành chính", C: "Xử phạt cải tạo lao động", D: "Xử phạt hành chính kết hợp cải tạo lao động" }, correct: "B" },
+            { id: 47, question: "Xác định nội dung phòng, chống vi phạm pháp luật về bảo vệ môi trường? 1. Xác định và làm rõ các nguyên nhân, điều kiện của vi phạm pháp luật về bảo vệ môi trường. 2. Xác định cụ thể nguyên nhân, trách nhiệm quản lý của cơ quan chức năng 3. Tiến hành các hoạt động điều tra, xử lý vi phạm pháp luật về bảo vệ môi trường. 4. Xác định lực lượng, phương tiện ngăn chặn, xử lý môi trường", options: { A: "Nội dung 3 và 4 đúng.", B: "Nội dung 1 và 3 đúng.", C: "Nội dung 1, 3 và 4 đúng.", D: "Nội dung 1 và 4 đúng." }, correct: "B" },
+            { id: 48, question: "Hành vi vi phạm về đa dạng sinh học bao gồm: Bảo tồn và phát triển bền vững hệ sinh thái tự nhiên sẽ bị xử lý như thế nào?", options: { A: "Xử lý vi phạm hành chính", B: "Xử lý vi phạm cải tạo lao động khắc phục hậu quả", C: "Xử lý khắc phục cải tạo môi trường", D: "Xử lý hình sự, vi phạm hành chính và trách nhiệm dân sự" }, correct: "A" },
+            { id: 49, question: "Nguyên nhân thuộc về phía đối tượng vi phạm về bảo vệ môi trường là:", options: { A: "Có mục đích thoả mãn ý thích cá nhân", B: "Có mục đích tư lợi cho cơ quan, tổ chức", C: "Có động cơ, mục đích tư lợi cá nhân, vụ lợi và thu lợi bất chính về kinh tế.", D: "Có mục đích vụ lợi và thu lợi bất chính cho doanh nghiệp" }, correct: "C" },
+            { id: 50, question: "An toàn giao thông là gì?", options: { A: "Là trạng thái giao thông công cộng ổn định, văn minh, không có sự cố đột xuất bất ngờ xảy ra", B: "Là sự an toàn, thông suốt và không bị xâm hại đối với người và phương tiện tham gia giao thông khi hoạt động", C: "Là hoạt động giao thông thông suốt, trật tự, an toàn, hạn chế đến mức thấp nhất vi phạm, tai nạn", D: "Là hoạt động giao thông hạn chế gây thiệt hại về người và tài sản." }, correct: "B" },
+            { id: 51, question: "Trật tự an toàn giao thông là gì?", options: { A: "Là trạng thái giao thông công cộng ổn định, văn minh, không có sự cố đột xuất bất ngờ", B: "Là hoạt động giao thông thông suốt, trật tự, an toàn, hạn chế đến mức thấp nhất vi phạm, tai nạn", C: "Là hoạt động giao thông hạn chế đến mức thấp nhất ùn tắc giao thông, gây thiệt hại về người và tài sản.", D: "Tất cả các nội dung trên" }, correct: "A" },
+            { id: 52, question: "Vai trò của pháp luật về bảo đảm trật tự, an toàn giao thông?", options: { A: "Là quy định bắt buộc mọi công dân phải chấp hành khi tham gia giao thông", B: "Là ý chí của Nhà nước để chỉ đạo và tổ chức thực hiện bảo đảm trật tự, an toàn giao thông.", C: "Là quy định áp đặt và cưỡng chế công dân phải tuân thủ khi tham gia giao thông", D: "Là chế tài xử lý các hành vi vi phạm khi tham gia giao thông" }, correct: "B" },
+            { id: 53, question: "Vai trò của pháp luật về bảo đảm trật tự, an toàn giao thông?", options: { A: "Là cơ sở, công cụ pháp lý quan trọng để thực hiện chức năng quản lý Nhà nước về bảo đảm trật tự an toàn giao thông", B: "Là điều khoản quy định xử lý vi phạm lĩnh vực giao thông", C: "Là các quy định xác định mức xử phạt vi phạm về trật tự an toàn giao thông", D: "Là ý chí Nhà nước bảo đảm giao thông không có tai nạn" }, correct: "A" },
+            { id: 54, question: "Vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông có mấy dạng vi phạm?", options: { A: "2 dạng vi phạm", B: "3 dạng vi phạm", C: "4 dạng vi phạm", D: "5 dạng vi phạm" }, correct: "A" },
+            { id: 55, question: "Vi phạm lỗi do cá nhân, tổ chức thực hiện, vi phạm quy định của pháp luật về bảo đảm trật tự, an toàn giao thông mà không phải là tội phạm và theo quy định của pháp luật phải bị xử phạt như thế nào?", options: { A: "Phạt tù", B: "Xử lý hình sự", C: "Xử phạt cải tạo", D: "Xử phạt hành chính" }, correct: "D" },
+            { id: 56, question: "Hành vi thực hiện một cách cố ý hoặc vô ý xâm phạm vào những quy định của Nhà nước về an toàn giao thông mà theo quy định của Bộ Luật hình sự phải bị xử lý như thế nào?", options: { A: "Phạt tiền", B: "Tịch thu phương tiện", C: "Phạt hành chính", D: "Xử lý hình sự." }, correct: "D" },
+            { id: 57, question: "Dấu hiệu cơ bản của vi phạm hành chính xảy ra trong bảo đảm trật tự, an toàn giao thông?", options: { A: "Cố ý xâm phạm vào những quy định", B: "Cố tình phạm tội xâm phạm an toàn giao thông", C: "Tính có lỗi và nguy hiểm cho xã hội", D: "Tính cố ý gây nguy hiểm và xâm phạm công trình giao thông" }, correct: "C" },
+            { id: 58, question: "Hoạt động phòng ngừa vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông?", options: { A: "Là biện pháp hướng đến việc triệt tiêu các nguyên nhân, điều kiện của vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông", B: "Là biện pháp hướng đến các tội phạm xâm phạm an toàn giao thông.", C: "Là hoạt động của cơ quan cứu hộ, cứu nạn khi xảy ra tai nạn giao thông", D: "Là hoạt động của cơ quan xử lý sự cố khi xâm phạm an toàn giao thông" }, correct: "A" },
+            { id: 59, question: "Danh dự là giá trị đánh giá của dư luận xã hội dựa trên nội dung nào?", options: { A: "Dựa trên trình độ học vấn", B: "Dựa trên trình độ văn hoá và địa vị xã hội", C: "Dựa trên hành vi ứng xử và chấp hành pháp luật", D: "Dựa trên giá trị tinh thần và đạo đức" }, correct: "D" },
+            { id: 60, question: "Người có nhân phẩm là người có những phẩm chất nào?", options: { A: "Có lương tâm, có nhu cầu vật chất và tinh thần lành mạnh", B: "Có thu nhập và mức sống ổn định", C: "Có việc làm và địa vị xã hội", D: "Có trình độ học vấn và hành vi đúng pháp luật" }, correct: "A" },
+            { id: 61, question: "Người có nhân phẩm là người có những phẩm chất nào?", options: { A: "Có cuộc sống đầy đủ và địa vị xã hội", B: "Có tiền tài và nhu cầu tinh thần cao", C: "Luôn thực hiện tốt các nghĩa vụ đạo đức đối với xã hội và người khác", D: "Có tinh thần và nhu cầu cao trong hưởng thụ" }, correct: "C" },
+            { id: 62, question: "Người thiếu nhân phẩm hoặc tự đánh mất nhân phẩm sẽ bị xã hội đánh giá như thế nào?", options: { A: "Đánh giá miệt thị, không chấp nhận sinh hoạt cộng đồng", B: "Đánh giá thấp, bị coi thường và khinh rẻ, bị tố cáo và lên án", C: "Không thừa nhận trong sinh hoạt tập thể", D: "Đánh giá không cao và xếp hạng thấp" }, correct: "B" },
+            { id: 63, question: "Hành vi nào được coi là xâm phạm nhân phẩm, danh dự của con người?", options: { A: "Được thể hiện bằng lời nói gây thiệt hại và hậu quả", B: "Được thể hiện bằng cử chỉ gây tổn hại về tinh thần", C: "Được thể hiện bằng hành vi phát tán... gây nguy hiểm", D: "Tất cả các hành vi trên" }, correct: "D" },
+            { id: 64, question: "Chủ thể của các tội xâm phạm danh dự, nhân phẩm của con người là người nào?", options: { A: "Là người có năng lực trách nhiệm hình sự hoặc pháp nhân thương mại thực hiện", B: "Là người có đủ năng lực về tài chính", C: "Là người chỉ có thể phạm một số tội nhất định", D: "Là người không có năng lực trách nhiệm hình sự" }, correct: "A" },
+            { id: 65, question: "An ninh mạng là gì?", options: { A: "Là sự bảo đảm ngăn chặn xâm phạm chủ quyền quốc gia", B: "Là cơ sở pháp lý giữ gìn trật tự an toàn xã hội", C: "Là sự bảo đảm hoạt động trên không gian mạng không gây phương hại đến an ninh quốc gia, trật tự, an toàn xã hội, quyền và lợi ích hợp pháp của cơ quan, tổ chức, cá nhân", D: "Là ngăn chặn, xử lý vi phạm tội phạm gây mất ổn định chính trị và trật tự xã hội" }, correct: "C" },
+            { id: 66, question: "Luật An ninh mạng ra đời là bước đột phá bảo đảm điều gì?", options: { A: "Quyền danh dự, nhân phẩm", B: "Quyền lợi, lợi ích kinh tế", C: "Quyền lợi của các tổ chức trên không gian mạng", D: "Quyền và nghĩa vụ công dân trên không gian mạng" }, correct: "D" },
+            { id: 67, question: "An toàn thông tin mạng nhằm bảo đảm điều gì?", options: { A: "Bảo đảm tính nguyên vẹn, tính bảo mật và tính khả dụng của thông tin", B: "Bảo đảm giữ gìn bí mật quốc gia và bí mật quân sự", C: "Bảo đảm phòng chống lộ lọt thông tin và sai lệch thông tin", D: "Bảo đảm tấn công tội phạm trên không gian mạng" }, correct: "A" },
+            { id: 68, question: "Các hành vi sử dụng không gian mạng bị nghiêm cấm được quy định tại Điều nào của Luật An ninh mạng năm 2018?", options: { A: "Điều 6 Luật An ninh mạng năm 2018", B: "Điều 7 Luật An ninh mạng năm 2018", C: "Điều 8 Luật An ninh mạng năm 2018", D: "Điều 9 Luật An ninh mạng năm 2018" }, correct: "C" },
+            { id: 69, question: "Các hành vi sử dụng không gian mạng bị coi là tuyên truyền chống Nhà nước Cộng hoà xã hội chủ nghĩa Việt Nam được quy định tại Điều, Khoản nào của Luật An ninh mạng năm 2018?", options: { A: "Khoản 1 Điều 12 Luật An ninh mạng năm 2018", B: "Khoản 2 Điều 13 Luật An ninh mạng năm 2018", C: "Khoản 2 Điều 15 Luật An ninh mạng năm 2018", D: "Khoản 1 Điều 16 Luật An ninh mạng năm 2018" }, correct: "D" },
+            { id: 70, question: "Các hành vi sử dụng không gian mạng bị coi là kích động gây bạo loạn, phá rối an ninh, gây rối trật tự công cộng được quy định tại Điều, Khoản nào của Luật An ninh mạng năm 2018?", options: { A: "Khoản 1 Điều 15 Luật An ninh mạng năm 2018", B: "Khoản 2 Điều 16 Luật An ninh mạng năm 2018", C: "Khoản 2 Điều 17 Luật An ninh mạng năm 2018", D: "Khoản 1 Điều 18 Luật An ninh mạng năm 2018" }, correct: "B" },
+            { id: 71, question: "Phòng ngừa, xử lý hành vi xâm phạm an ninh mạng gồm mấy điều, những điều nào của Luật An ninh mạng năm 2018?", options: { A: "5 Điều (từ Điều 15 đến Điều 19)", B: "6 Điều (từ Điều 15 đến Điều 20)", C: "7 Điều (từ Điều 16 đến Điều 22)", D: "8 Điều (từ Điều 16 đến Điều 23)" }, correct: "C" },
+            { id: 72, question: "Chủ thể các mối đe dọa an ninh phi truyền thống?", options: { A: "Chủ thể xác định rõ ràng đe dọa chủ quyền quốc gia", B: "Chủ thể là quân đội các nước xâm lược chủ quyền quốc gia", C: "Các lực lượng phản động có vũ trang được hậu thuẫn từ nước ngoài", D: "Các tác nhân tự nhiên hoặc do các tổ chức ngoài nhà nước, nhóm người hoặc cá nhân tiến hành" }, correct: "D" },
+            { id: 73, question: "Các mối đe dọa an ninh phi truyền thống uy hiếp trực tiếp đến đối tượng nào?", options: { A: "Đến cá nhân con người hoặc cộng đồng, quốc gia - dân tộc", B: "Đến chủ quyền lãnh thổ quốc gia - dân tộc, uy hiếp an ninh quốc gia", C: "Đến hệ thống chính trị và an ninh trật tự xã hội", D: "Đến chủ quyền biển đảo, thềm lục địa" }, correct: "A" },
+            { id: 74, question: "Không gian và phạm vi của mối đe dọa xâm phạm của an ninh phi truyền thống?", options: { A: "Xuất phát từ một hoặc nhiều quốc gia sau đó lan tới khu vực và thế giới", B: "Xuất phát từ một cá nhân, tổ chức sau đó lan toả ra quốc gia", C: "Xuất phát từ tổ chức phản động tấn công vượt biên giới quốc gia", D: "Xuất phát từ nhóm liên minh quốc gia tấn công vào lãnh thổ quốc gia" }, correct: "A" },
+            { id: 75, question: "Tính chất nguy hiểm của các mối đe dọa an ninh phi truyền thống gây ra như thế nào?", options: { A: "Huỷ hoại cơ sở hạ tầng và chủ quyền biên giới quốc gia", B: "Phá huỷ các căn cứ quân sự và khu vực phòng thủ biên giới", C: "Huỷ hoại cuộc sống con người, đe doạ sự tồn vong cả cộng đồng và nảy sinh các vấn đề an ninh quân sự", D: "Tập trung phá huỷ các quốc gia chậm phát triển" }, correct: "C" },
+            { id: 76, question: "Tác động xấu từ những hiểm họa của an ninh phi truyền thống đối với kinh tế nước ta như thế nào?", options: { A: "Tàn phá sản kinh tế tài chính", B: "Tàn phá sản kinh tế tiền tệ", C: "Tàn phá cơ sở kinh tế doanh nghiệp", D: "Kinh tế nước ta suy thoái, kém phát triển, gây ra những hệ lụy nguy hiểm, khó lường." }, correct: "D" },
+            { id: 77, question: "Tác động từ những hiểm họa của an ninh phi truyền thống đối với chính trị - xã hội nước ta như thế nào?", options: { A: "Lật đổ bộ máy chính quyền", B: "Hạn chế hiệu lực, hiệu quả lãnh đạo, quản lý điều hành hệ thống chính trị gây tâm lý hoang mang hoài nghi, thiếu niềm tin đối với chế độ", C: "Xác lập thể chế kinh tế Tư bản", D: "Xoá bỏ Đảng lãnh đạo" }, correct: "B" },
+            { id: 78, question: "Tác động từ những hiểm họa của an ninh phi truyền thống đối với quốc phòng - an ninh nước ta như thế nào?", options: { A: "Suy giảm sức mạnh quốc phòng, tạo tâm lý hoang mang, suy giảm ý chí quyết tâm và lòng tin của nhân dân đối với chế độ", B: "Gây mất ổn định của quốc gia", C: "Hình thành nguy cơ xung đột và chiến tranh", D: "Tất cả các nội dung trên" }, correct: "D" },
+            { id: 79, question: "Mối đe dọa an ninh tài chính - tiền tệ đối với nước ta là gì?", options: { A: "Khủng hoảng tài chính tiền tệ", B: "Khủng hoảng lạm phát", C: "Khủng hoảng cung cầu", D: "Khủng hoảng cán cân đầu tư" }, correct: "A" },
+            { id: 80, question: "Mối đe dọa an ninh môi trường đối với nước ta là gì?", options: { A: "Khai thác trái phép tài nguyên, khoáng sản, ô nhiễm, dịch bệnh, chất thải, phế liệu công nghiệp", B: "Rác thải y tế", C: "Chất thải khai khoáng", D: "Tận diệt khai thác thuỷ sản" }, correct: "A" },
+            { id: 81, question: "Mối đe dọa an ninh thông tin đối với nước ta là gì?", options: { A: "Tấn công phá cơ sở hạ tầng mạng", B: "Lộ, lọt thông tin truyền thông văn hoá", C: "Lộ, lọt thông tin bí mật Nhà nước, tung tin giả, xuyên tạc, phỉ báng chính quyền trên mạng", D: "Tấn công trụ sở thông tin phát thanh, truyền hình" }, correct: "C" },
+            { id: 82, question: "Mối đe dọa an ninh nguồn nước đối với Việt Nam là gì?", options: { A: "Đe doạ điều chỉnh hệ thống hạ tầng thuỷ lợi", B: "Đe doạ thiếu lượng nước và tranh chấp nguồn nước", C: "Đe doạ hệ thống hạ tầng bảo đảm dòng chảy sông ngòi", D: "Gia tăng đầu tư hạ tầng nuôi trồng thuỷ sản" }, correct: "B" },
+            { id: 83, question: "Các hoạt động của thế lực thù địch, đối tượng phản động lợi dụng vấn đề dân tộc chống phá cách mạng Việt Nam?", options: { A: "Kích động các lực lượng lưu vong hậu thuẫn xâm nhập chống phá chủ quyền lãnh thổ", B: "Kích động, chia rẽ khối đoàn kết toàn dân, tạo dựng các xứ, các vùng dân tộc tự trị", C: "Tạo có xung đột vũ trang tấn công lãnh thổ quốc gia", D: "Tổ chức các lực lượng lôi kéo đồng bào vượt biên trái phép" }, correct: "B" },
+            { id: 84, question: "Các hoạt động của thế lực thù địch, đối tượng phản động lợi dụng vấn đề tôn giáo chống phá cách mạng Việt Nam?", options: { A: "Tuyên truyền, xuyên tạc, vu cáo Việt Nam “không có tự do tôn giáo, đàn áp tôn giáo, vi phạm nhân quyền”.", B: "Phát triển tôn giáo trái phép, kích động các hoạt động biểu tình, phá rối an ninh, bạo loạn, đưa ra các yêu sách", C: "Tách tôn giáo ra khỏi hoạt động quản lý của Nhà nước", D: "Tất cả các hoạt động trên" }, correct: "D" },
+            { id: 85, question: "Xác định giải pháp giáo dục ý thức bảo vệ Tổ quốc cho các tầng lớp nhân dân trong phòng, chống chiến lược “diễn biến hòa bình”, bạo loạn lật đổ ở Việt Nam?", options: { A: "Giáo dục tuyên truyền nếp sống văn hoá lành mạnh, văn minh", B: "Giáo dục tình yêu quê hương đất nước, tinh thần cảnh giác trước mọi âm mưu, thủ đoạn của kẻ thù chống phá đất nước ta; quan điểm, đường lối của Đảng về nhiệm vụ bảo vệ Tổ quốc", C: "Giáo dục ý thức rèn luyện nâng cao trách nhiệm công dân xây dựng đất nước", D: "Tăng cường giáo dục quốc phòng an ninh trong các nhà trường, các cấp học" }, correct: "B" },
+            { id: 86, question: "Xác định biện pháp nâng cao nhận thức về âm mưu, thủ đoạn của các thế lực thù địch trong phòng chống chiến lược “diễn biến hòa bình”?", options: { A: "Chủ động nắm địch, phát hiện, báo cáo kịp thời những âm mưu, thủ đoạn của các thế lực thù địch", B: "Chủ động phân tích thông tin, dữ liệu và tổng hợp tình hình phân loại đối tượng", C: "Phối hợp cùng cơ quan chức năng sàng lọc các hoạt động nghi vấn", D: "Tuyên truyền vận động quần chúng nhân dân tham gia bảo vệ an ninh Tổ quốc" }, correct: "A" },
+            { id: 87, question: "Giải pháp hữu hiệu nào phòng chống “diễn biến hòa bình” để giữ vững và thúc đẩy yếu tố bên trong của đất nước luôn ổn định?", options: { A: "Thúc đẩy phát triển kinh tế xây dựng đất nước", B: "Tăng cường quốc phòng an ninh", C: "Phòng chống vi phạm pháp luật về an ninh kinh tế", D: "Đẩy lùi tệ quan liêu, tham nhũng, tiêu cực, giữ vững định hướng, chống tụt hậu về kinh tế" }, correct: "D" },
+            { id: 88, question: "Nguyên tắc xử trí tình huống bạo loạn xảy ra?", options: { A: "Kiên quyết, kiên trì, khôn khéo", B: "Kiên quyết linh hoạt bóc tách đối tượng xử lý", C: "Nhanh gọn, kiên quyết, linh hoạt, đúng đối tượng, không để lan rộng, kéo dài.", D: "Nhanh gọn, linh hoạt, đúng đối tượng" }, correct: "C" },
+            { id: 89, question: "Khi mỗi tình huống bạo loạn xảy ra, cần phát huy sức mạnh của lực lượng nào?", options: { A: "Sức mạnh của Quân đội", B: "Sức mạnh của Công an", C: "Sức mạnh tổng hợp của toàn dân và của cả hệ thống chính trị", D: "Sức mạnh của toàn dân" }, correct: "C" },
+            { id: 90, question: "Đặc điểm các dân tộc ở Việt Nam?", options: { A: "Các dân tộc ở Việt Nam cư trú phân tán và xen kẽ nhau.", B: "Các dân tộc ít người ở nước ta chủ yếu cư trú trên các vùng rừng núi, có vị trí quan trọng về kinh tế, chính trị, an ninh, quốc phòng, môi trường sinh thái.", C: "Các dân tộc ở Việt Nam có trình độ phát triển kinh tế - xã hội không đều nhau.", D: "Tất cả các nội dung trên" }, correct: "D" },
+            { id: 91, question: "Có bao nhiêu nguyên tắc trong giải quyết vấn đề tôn giáo của chủ nghĩa Mác-Lênin?", options: { A: "Có 3 nguyên tắc", B: "Có 4 nguyên tắc", C: "Có 5 nguyên tắc", D: "Có 6 nguyên tắc" }, correct: "B" },
+            { id: 92, question: "Kích động tư tưởng dân tộc hẹp hòi, dân tộc cực đoan, li khai; kích động, chia rẽ quan hệ lương - giáo và giữa các tôn giáo hòng làm suy yếu khối đại đoàn kết toàn dân tộc là thủ đoạn chống phá cách mạng Việt Nam về vấn đề gì?", options: { A: "Chống phá hệ thống chính trị", B: "Chống phá vấn đề giai cấp", C: "Chống phá vấn đề dân tộc, tôn giáo", D: "Chống phá vấn đề an ninh trật tự xã hội" }, correct: "C" },
+            { id: 93, question: "Thủ đoạn mua chuộc, lôi kéo, ép buộc chống đối chính quyền, vượt biên trái phép, gây mất ổn định chính trị - xã hội, bạo loạn, tạo các điểm nóng để vu khống Việt Nam về vấn đề gì?", options: { A: "Chủ quyền biên giới quốc gia", B: "Chủ quyền an ninh quốc gia", C: "Vu khống đàn áp các dân tộc, tôn giáo", D: "Vu khống lực lượng vũ trang" }, correct: "C" },
+            { id: 94, question: "Xác định giải pháp quan trọng nhằm nâng cao nội lực, tạo nên sức đề kháng trước mọi âm mưu thủ đoạn lợi dụng vấn đề dân tộc, tôn giáo chống phá cách mạng Việt Nam của các thế lực thù địch", options: { A: "Tăng cường xây dựng củng cố khối đại đoàn kết toàn dân tộc, giữ vững ổn định chính trị - xã hội", B: "Tăng cường bảo vệ chính trị nội bộ của hệ thống chính trị", C: "Tăng cường xây dựng sức mạnh quân sự", D: "Tăng cường củng cố quốc phòng, an ninh" }, correct: "A" },
+            { id: 95, question: "Vấn đề có tính nguyên tắc trong xây dựng khối đại đoàn kết toàn dân tộc theo tư tưởng Hồ Chí Minh?", options: { A: "Phải dựa trên nền tảng khối liên minh công- nông- trí thức dưới sự lãnh đạo của Đảng.", B: "Thực hiện đại đoàn kết phải rộng rãi, lâu dài.", C: "Mở rộng, đa dạng hóa các hình thức tập hợp nhân dân và Kiên quyết đấu tranh loại trừ nguy cơ phá hoại", D: "Tất cả các nội dung trên" }, correct: "D" },
+            { id: 96, question: "Tìm câu trả lời đúng: Bạo loạn lật đổ là gì?", options: { A: "Bạo loạn lật đổ là hành động chống phá bằng phi bạo lực.", B: "Bạo loạn lật đổ là hành động chống phá bằng bạo lực.", C: "Bạo loạn lật đổ là hành động chống phá bằng phá hoại kinh tế.", D: "Bạo loạn lật đổ là hành động bằng phá hoại văn hóa." }, correct: "B" },
+            { id: 97, question: "Tìm câu trả lời đúng: Bạo loạn lật đổ do lực lượng nào tiến hành?", options: { A: "Do lực lượng phản động hay ly khai đối lập trong nước tiến hành.", B: "Do lực lượng bị uy hiếp trong nước tiến hành.", C: "Do lực lượng nông dân, công nhân tiến hành.", D: "Do lực lượng trí thức trong nước tiến hành." }, correct: "A" },
+            { id: 98, question: "Tìm câu trả lời sai: Hình thức bạo loạn lật đổ là gì?", options: { A: "Bạo loạn chính trị.", B: "Bạo loạn vũ trang.", C: "Bạo loạn chính trị kết hợp với vũ trang.", D: "Bạo loạn chính trị kết hợp với kinh tế." }, correct: "D" },
+            { id: 99, question: "Tìm câu trả lời đúng: Quy mô của bạo loạn lật đổ diễn ra như thế nào?", options: { A: "Quy mô lật đổ không gắn liền với chiến lược “Diễn biến hòa bình”.", B: "Quy mô có thể diễn ra ở nhiều mức độ, từ quy mô nhỏ đến lớn.", C: "Quy mô bạo loạn lật đổ chỉ diễn ra ở mức độ cao.", D: "Phạm vi địa bàn xảy ra bạo loạn lật đổ chỉ xảy ra ở một nơi." }, correct: "B" },
+            { id: 100, question: "Tìm câu trả lời sai: Thủ đoạn về tư tưởng văn hóa của chiến lược “Diễn biến hòa bình” là gì?", options: { A: "Du nhập những sản phẩm văn hóa đồi trụy, lối sống phương tây.", B: "Thực hiện xóa bỏ chủ nghĩa Mác – Lê nin và tư tưởng Hồ Chí Minh.", C: "Ra sức truyền bá tư tưởng cộng sản vào quần chúng nhân dân.", D: "Kích động lối sống tư sản làm phai mờ bản sắc văn hóa dân tộc ta." }, correct: "C" },
+            { id: 101, question: "Tìm câu trả lời sai: Thủ đoạn trên lĩnh vực quốc phòng an ninh trong chiến lược “Diễn biến hòa bình” đối với cách mạng Việt Nam là gì?", options: { A: "Xâm nhập tăng cường hoạt động tình báo thu thập bí mật quốc gia.", B: "Kích động đòi phủ nhận vai trò lãnh đạo của Đảng Cộng sản trên mặt trận quốc phòng an ninh đối với lực lượng vũ trang.", C: "“Phi chính trị hóa” lực lượng vũ trang xa rời mục tiêu chiến đấu.", D: "Chủ động tăng cường sự lãnh đạo của Đảng với lực lượng vũ trang." }, correct: "D" },
+            { id: 102, question: "Không gian và phạm vi của mối đe dọa xâm phạm của an ninh phi truyền thống?", options: { A: "Xuất phát từ tổ chức phản động lưu vong có vũ trang tấn công biên giới quốc gia", B: "Xuất phát từ một cá nhân, tổ chức sau đó lan toả ra quốc gia", C: "Xuất phát từ một hoặc nhiều quốc gia sau đó lan tới khu vực và thế giới", D: "Xuất phát từ nhóm liên minh quân sự tấn công vào lãnh thổ quốc gia" }, correct: "C" },
+            { id: 103, question: "An toàn thông tin mạng nhằm bảo đảm điều gì?", options: { A: "Bảo đảm tấn công, trấn áp tội phạm trên không gian mạng", B: "Bảo đảm giữ gìn bí mật quân sự và bí mật an ninh quốc gia", C: "Bảo đảm phòng chống lộ lọt thông tin và sai lệch thông tin", D: "Bảo đảm tính nguyên vẹn, tính bảo mật và tính khả dụng của thông tin" }, correct: "D" },
+            { id: 104, question: "Kích động tư tưởng dân tộc hẹp hòi, dân tộc cực đoan, li khai; kích động, chia rẽ quan hệ lương - giáo và giữa các tôn giáo làm suy yếu khối đại đoàn kết toàn dân tộc là thủ đoạn chống phá cách mạng Việt Nam về vấn đề gì?", options: { A: "Chống phá vấn đề dân tộc, tôn giáo", B: "Chống phá vấn đề giai cấp", C: "Chống phá bộ máy chính quyền nhân dân", D: "Chống phá vấn đề an ninh văn hoá xã hội" }, correct: "A" },
+            { id: 105, question: "Tìm câu trả lời đúng: “Tôn giáo” theo Luật tín ngưỡng, tôn giáo 02/2016/QH14(18/11/2016)?", options: { A: "Là hệ thống giáo lý tôn giáo.", B: "Là niềm tin của con người tồn tại với hệ thống quan niệm và hoạt động bao gồm đối tượng tôn thờ, giáo lý, giáo luật, lễ nghi và tổ chức.", C: "Là nghi lễ hoạt động có tổ chức của con người.", D: "Là đời sống tâm linh của con người." }, correct: "B" },
+            { id: 106, question: "Tìm câu trả lời sai: Nguồn gốc tôn giáo có từ các yếu tố nào?", options: { A: "Nguồn gốc kinh tế - xã hội.", B: "Nguồn gốc nhận thức.", C: "Nguồn gốc tâm lí.", D: "Nguồn gốc ngôn ngữ." }, correct: "D" },
+            { id: 107, question: "Tìm câu trả lời sai: Quan điểm chủ nghĩa Mác – Lênin về giải quyết vấn đề tôn giáo trong cách mạng xã hội chủ nghĩa?", options: { A: "Giải quyết vấn đề tôn giáo phải gắn với quá trình cải tạo xã hội cũ xây dựng xã hội mới xã hội chủ nghĩa.", B: "Tôn trọng và bảo đảm quyền tự do tín ngưỡng và không tín ngưỡng của công dân, kiên quyết bài trừ mê tín dị đoan.", C: "Xóa bỏ các nhà thờ, chùa chiền, các cơ sở hành đạo.", D: "Để quán triệt quan điểm lịch sử cụ thể khi giải quyết vấn đề tôn giáo." }, correct: "C" },
+            { id: 108, question: "Tìm câu trả lời sai: Thủ đoạn lợi dụng vấn đề dân tộc, tôn giáo chống phá cách mạng Việt Nam của các thế lực thù địch là gì?", options: { A: "Chúng tìm cách ngăn chặn việc xây dựng, nuôi dưỡng các tổ chức phản động Việt Nam ở nước ngoài.", B: "Kích động tư tưởng dân tộc hẹp hòi, dân tộc cực đoan ly khai kích động chia rẽ lương giáo và giữa các tôn giáo.", C: "Xuyên tạc quan điểm, chính sách dân tộc, tôn giáo của Đảng và nhà nước ta.", D: "Tập trung phá hoại các cơ sở kinh tế xã hội, mua chuộc ép buộc các dân tộc tôn giáo chống đối chính quyền." }, correct: "A" },
+            { id: 109, question: "Tìm câu trả lời đúng: Bác Hồ đọc bản tuyên ngôn độc lập khai sinh ra nước Việt Nam Dân chủ Cộng hòa vào ngày tháng năm nào?", options: { A: "2/9/1944", B: "2/9/1945", C: "2/9/1949", D: "2/9/1955" }, correct: "B" },
+            { id: 110, question: "Bác Hồ ra đi tìm đường cứu nước vào ngày tháng năm nào?", options: { A: "4/6/1911", B: "5/6/1911", C: "6/6/1911", D: "6/5/1911" }, correct: "B" },
+            { id: 111, question: "Tìm câu trả lời sai: Tín ngưỡng nào của Việt Nam được UNESCO công nhận là di sản phi vật thể của nhân loại?", options: { A: "Thờ cúng Hùng Vương", B: "Thờ Mẫu", C: "Thờ Thành Hoàng làng", D: "Thờ Thánh Gióng" }, correct: "C" },
+            { id: 112, question: "Tìm câu trả lời đúng: Đảng Cộng sản Việt Nam được thành lập vào ngày tháng năm nào?", options: { A: "02/3/1930", B: "02/9/1930", C: "03/2/1930", D: "03/2/1931" }, correct: "C" },
+            { id: 113, question: "Tìm câu trả lời đúng: Đoàn thanh niên Cộng sản Hồ Chí Minh được thành lập vào ngày tháng năm nào?", options: { A: "20/3/1930", B: "26/3/1930", C: "26/3/1931", D: "03/2/1931" }, correct: "C" },
+            { id: 114, question: "Quân đội nhân dân Việt Nam được thành lập vào ngày tháng năm nào?", options: { A: "22/12/1940", B: "22/12/1944", C: "22/12/1945", D: "19/12/1946" }, correct: "B" },
+            { id: 115, question: "Tìm câu trả lời đúng: Chủ tịch Hồ Chí Minh ra lời kêu gọi toàn quốc kháng chiến vào ngày tháng nào?", options: { A: "20/12/1940", B: "20/12/1944", C: "19/12/1945", D: "19/12/1946" }, correct: "D" },
+            { id: 116, question: "Câu nói “Các vua Hùng đã có công dựng nước, Bác cháu ta phải cùng nhau giữ lấy nước” của Chủ tịch Hồ Chí Minh được thể hiện vào thời gian nào?", options: { A: "19/12/1940", B: "19/8/1945", C: "19/12/1945", D: "19/9/1954" }, correct: "D" },
+            { id: 117, question: "Ngày truyền thống lực lượng Công an nhân dân là ngày tháng năm nào?", options: { A: "19/8/1940", B: "19/9/1944", C: "19/8/1945", D: "19/12/1945" }, correct: "C" },
+            { id: 118, question: "Tác động làm suy giảm sức mạnh quốc phòng, tạo tâm lý hoang mang, suy giảm ý chí quyết tâm và lòng tin của nhân dân đối với chế độ; Gây mất ổn định của quốc gia; Hình thành nguy cơ xung đột và chiến tranh là nội dung thuộc vấn đề gì của bảo vệ Tổ quốc?", options: { A: "An ninh văn hoá", B: "Bảo vệ chủ quyền quốc gia", C: "An ninh truyền thống", D: "An ninh phi truyền thống" }, correct: "D" },
+            { id: 119, question: "Giải pháp: “Đẩy lùi tệ quan liêu, tham nhũng, tiêu cực, giữ vững định hướng, chống tụt hậu về kinh tế” phòng chống “diễn biến hòa bình” để giữ vững và thúc đẩy yếu tố nào của đất nước?", options: { A: "Yếu tố bên ngoài lãnh thổ", B: "Yếu tố bên trong của đất nước luôn ổn định", C: "Yếu tố văn hoá ngoại giao", D: "Yếu tố kinh tế chính trị" }, correct: "B" },
+            { id: 120, question: "Kẻ thù sử dụng lực lượng nào để tiến hành bạo loạn lật đổ ở nước ta?", options: { A: "Lực lượng lưu vong ở nước ngoài.", B: "Lực lượng tiến bộ trong nước tiến hành.", C: "Lực lượng nông dân, công nhân tiến hành.", D: "Lực lượng phản động hay ly khai đối lập trong nước tiến hành." }, correct: "D" }
+        ];
+
+        // 2. LOGIC ỨNG DỤNG
+        const quizApp = {
+            questions: [...rawQuizData], // Danh sách hiện tại (có thể bị lọc hoặc đảo)
+            userAnswers: {}, // Format: { questionId: { selected: 'A', isCorrect: true } }
+            totalQuestions: rawQuizData.length,
+            
+            init() {
+                this.render();
+                this.updateStats();
+            },
+
+            render() {
+                const container = document.getElementById('quiz-container');
+                container.innerHTML = ''; // Clear hiện tại
+                
+                if(this.questions.length === 0) {
+                    container.innerHTML = `
+                        <div class="text-center py-12 bg-white rounded-xl shadow-sm border border-gray-200">
+                            <i class="fa-solid fa-check-double text-5xl text-green-500 mb-4"></i>
+                            <h2 class="text-2xl font-bold text-gray-800">Tuyệt vời!</h2>
+                            <p class="text-gray-500 mt-2">Bạn đã làm đúng hết các câu hoặc không có câu nào sai để làm lại.</p>
+                            <button onclick="quizApp.resetAll()" class="mt-6 px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition">Quay lại từ đầu</button>
+                        </div>
+                    `;
+                    return;
+                }
+
+                // Render danh sách câu hỏi
+                this.questions.forEach((q, index) => {
+                    const hasAnswered = this.userAnswers[q.id] !== undefined;
+                    const ansData = this.userAnswers[q.id];
+                    
+                    const card = document.createElement('div');
+                    card.className = 'question-card bg-white rounded-2xl shadow-sm p-5 sm:p-6 mb-6 border border-gray-200 relative overflow-hidden';
+                    card.setAttribute('data-id', q.id);
+                    
+                    // Question HTML
+                    let html = `
+                        <h3 class="text-lg sm:text-xl font-bold text-gray-800 mb-4 leading-relaxed">
+                            <span class="text-indigo-600 mr-1">Câu ${q.id}:</span> ${q.question}
+                        </h3>
+                        <div class="flex flex-col gap-3">
+                    `;
+                    
+                    // Options HTML
+                    ['A', 'B', 'C', 'D'].forEach(opt => {
+                        let optClass = "option-btn flex items-start gap-3 p-4 rounded-xl border-2 border-gray-100 cursor-pointer hover:border-indigo-300 hover:bg-indigo-50 bg-white text-gray-700 font-medium";
+                        
+                        // Nếu câu này đã trả lời, áp dụng màu sắc và khóa click
+                        if (hasAnswered) {
+                            optClass += " disabled cursor-default";
+                            
+                            if (opt === q.correct) {
+                                // Luôn bôi xanh đáp án đúng
+                                optClass += " option-correct";
+                            } else if (ansData.selected === opt && !ansData.isCorrect) {
+                                // Bôi đỏ nếu người dùng chọn sai option này
+                                optClass += " option-incorrect";
+                            } else {
+                                // Làm mờ các đáp án không được chọn
+                                optClass += " option-dimmed border-transparent";
+                            }
+                        }
+
+                        html += `
+                            <div class="${optClass}" data-qid="${q.id}" data-opt="${opt}" onclick="quizApp.selectOption(${q.id}, '${opt}')">
+                                <span class="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center bg-gray-100 font-bold text-gray-600 border border-gray-300 pointer-events-none">${opt}</span>
+                                <span class="mt-1 pointer-events-none leading-relaxed">${q.options[opt]}</span>
+                            </div>
+                        `;
+                    });
+                    
+                    html += `</div>`;
+                    
+                    // Box thông báo kết quả (Chỉ hiện khi đã chọn)
+                    if (hasAnswered) {
+                        if (ansData.isCorrect) {
+                            html += `<div class="mt-4 p-3 bg-green-50 border border-green-200 text-green-700 rounded-lg font-semibold flex items-center gap-2"><i class="fa-solid fa-circle-check"></i> Chính xác!</div>`;
+                        } else {
+                            html += `<div class="mt-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg font-semibold flex items-center gap-2"><i class="fa-solid fa-circle-xmark"></i> Sai rồi! Đáp án đúng là ${q.correct}.</div>`;
+                        }
+                    } else {
+                        // Div giữ chỗ cho thông báo
+                        html += `<div id="feedback-${q.id}" class="mt-4 hidden p-3 rounded-lg font-semibold flex items-center gap-2 transition-all"></div>`;
+                    }
+
+                    card.innerHTML = html;
+                    container.appendChild(card);
+                });
+            },
+
+            selectOption(qId, selectedOpt) {
+                // Kiểm tra nếu đã trả lời rồi thì không làm gì cả
+                if (this.userAnswers[qId]) return;
+
+                // Lấy thông tin câu hỏi
+                const question = rawQuizData.find(q => q.id === qId);
+                const isCorrect = (selectedOpt === question.correct);
+
+                // Lưu trạng thái
+                this.userAnswers[qId] = {
+                    selected: selectedOpt,
+                    isCorrect: isCorrect
+                };
+
+                // Cập nhật giao diện của câu hỏi đó ngay lập tức (DOM Manipulation để tránh re-render toàn bộ)
+                const card = document.querySelector(`.question-card[data-id="${qId}"]`);
+                if(card) {
+                    const options = card.querySelectorAll('.option-btn');
+                    options.forEach(optEl => {
+                        const optVal = optEl.getAttribute('data-opt');
+                        optEl.classList.add('disabled', 'cursor-default'); // Khóa nút
+                        optEl.classList.remove('cursor-pointer', 'hover:border-indigo-300', 'hover:bg-indigo-50');
+
+                        if (optVal === question.correct) {
+                            optEl.classList.add('option-correct'); // Bôi xanh đáp án đúng
+                        } else if (optVal === selectedOpt && !isCorrect) {
+                            optEl.classList.add('option-incorrect'); // Bôi đỏ nếu chọn sai
+                        } else {
+                            optEl.classList.add('option-dimmed', 'border-transparent');
+                        }
+                    });
+
+                    // Hiện thông báo
+                    const feedback = card.querySelector(`#feedback-${qId}`);
+                    feedback.classList.remove('hidden');
+                    if (isCorrect) {
+                        feedback.className = 'mt-4 p-3 bg-green-50 border border-green-200 text-green-700 rounded-lg font-semibold flex items-center gap-2 block animate-[fadeIn_0.3s_ease-out]';
+                        feedback.innerHTML = '<i class="fa-solid fa-circle-check"></i> Chính xác!';
+                    } else {
+                        feedback.className = 'mt-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg font-semibold flex items-center gap-2 block animate-[fadeIn_0.3s_ease-out]';
+                        feedback.innerHTML = `<i class="fa-solid fa-circle-xmark"></i> Sai rồi! Đáp án chuẩn là ${question.correct}.`;
+                    }
+                }
+
+                this.updateStats();
+            },
+
+            updateStats() {
+                const totalAnswered = Object.keys(this.userAnswers).length;
+                let correct = 0;
+                let incorrect = 0;
+
+                for (let key in this.userAnswers) {
+                    if (this.userAnswers[key].isCorrect) correct++;
+                    else incorrect++;
+                }
+
+                // Update text
+                document.getElementById('stat-correct').innerText = correct;
+                document.getElementById('stat-incorrect').innerText = incorrect;
+                document.getElementById('stat-progress').innerText = `${totalAnswered}/${this.totalQuestions}`;
+                
+                // Update Progress bar
+                const percent = (totalAnswered / this.totalQuestions) * 100;
+                document.getElementById('progress-bar-fill').style.width = `${percent}%`;
+                
+                // Enable/Disable nút Làm lại câu sai
+                const btnRedoWrong = document.getElementById('btn-redo-wrong');
+                if (incorrect > 0) {
+                    btnRedoWrong.removeAttribute('disabled');
+                } else {
+                    btnRedoWrong.setAttribute('disabled', 'true');
+                }
+            },
+
+            shuffleQuestions() {
+                // Thuật toán Fisher-Yates shuffle
+                for (let i = this.questions.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [this.questions[i], this.questions[j]] = [this.questions[j], this.questions[i]];
+                }
+                // Xóa trạng thái câu trả lời hiện tại để làm bài dạng random mới? 
+                // Theo logic ôn thi, khi đảo câu hỏi thường muốn làm lại. Hoặc chỉ hiển thị lại. 
+                // Ta chọn reset lại trạng thái cho set câu hỏi hiện tại.
+                this.userAnswers = {};
+                this.render();
+                this.updateStats();
+                window.scrollTo({top: 0, behavior: 'smooth'});
+            },
+
+            redoIncorrect() {
+                // Lọc ra danh sách câu sai
+                const wrongIds = Object.keys(this.userAnswers)
+                    .filter(id => !this.userAnswers[id].isCorrect)
+                    .map(id => parseInt(id));
+                
+                if(wrongIds.length === 0) return;
+
+                this.questions = rawQuizData.filter(q => wrongIds.includes(q.id));
+                
+                // Xóa trạng thái trả lời của CHỈ NHỮNG CÂU SAI ĐÓ trong userAnswers
+                // hoặc reset toàn bộ stats về danh sách mới này. Để tiện lợi, ta reset userAnswers.
+                this.userAnswers = {};
+                this.totalQuestions = this.questions.length; // Cập nhật tổng số câu hiện tại
+                
+                this.render();
+                this.updateStats();
+                window.scrollTo({top: 0, behavior: 'smooth'});
+            },
+
+            resetAll() {
+                if(confirm("Bạn có chắc chắn muốn làm lại từ đầu toàn bộ 120 câu không?")) {
+                    this.questions = [...rawQuizData];
+                    this.userAnswers = {};
+                    this.totalQuestions = rawQuizData.length;
+                    
+                    // Sắp xếp lại id theo thứ tự mặc định 1 -> 120
+                    this.questions.sort((a,b) => a.id - b.id);
+                    
+                    this.render();
+                    this.updateStats();
+                    window.scrollTo({top: 0, behavior: 'smooth'});
+                }
+            }
+        };
+
+        // Bắt đầu khởi tạo ứng dụng khi load xong trang
+        document.addEventListener('DOMContentLoaded', () => {
+            quizApp.init();
+        });
+
+    </script>
+</body>
+</html>
