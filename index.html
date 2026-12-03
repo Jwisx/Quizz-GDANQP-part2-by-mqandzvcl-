@@ -14,10 +14,9 @@
     <style>
         body {
             font-family: 'Inter', sans-serif;
-            background-color: #f3f4f6; /* gray-100 */
+            background-color: #f3f4f6;
         }
         
-        /* Custom Scrollbar */
         ::-webkit-scrollbar {
             width: 8px;
         }
@@ -32,7 +31,6 @@
             background: #94a3b8; 
         }
 
-        /* Animations */
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(10px); }
             to { opacity: 1; transform: translateY(0); }
@@ -50,18 +48,17 @@
             pointer-events: none;
         }
 
-        /* Styles for Correct/Incorrect Feedback */
         .option-correct {
-            background-color: #dcfce7 !important; /* green-100 */
-            border-color: #22c55e !important; /* green-500 */
-            color: #15803d !important; /* green-700 */
+            background-color: #dcfce7 !important;
+            border-color: #22c55e !important;
+            color: #15803d !important;
             box-shadow: 0 0 0 1px #22c55e;
         }
         
         .option-incorrect {
-            background-color: #fee2e2 !important; /* red-100 */
-            border-color: #ef4444 !important; /* red-500 */
-            color: #b91c1c !important; /* red-700 */
+            background-color: #fee2e2 !important;
+            border-color: #ef4444 !important;
+            color: #b91c1c !important;
         }
 
         .option-dimmed {
@@ -116,7 +113,7 @@
             <button onclick="quizApp.redoIncorrect()" id="btn-redo-wrong" class="flex-1 sm:flex-none px-4 py-2 bg-orange-50 text-orange-700 hover:bg-orange-100 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-2 border border-orange-200 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
                 <i class="fa-solid fa-rotate-left"></i> Làm lại câu sai
             </button>
-            <button onclick="quizApp.resetAll()" class="flex-1 sm:flex-none px-4 py-2 bg-gray-50 text-gray-700 hover:bg-gray-100 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-2 border border-gray-200 shadow-sm">
+            <button onclick="quizApp.resetAll()" id="btn-reset-all" class="flex-1 sm:flex-none px-4 py-2 bg-gray-50 text-gray-700 hover:bg-gray-100 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-2 border border-gray-200 shadow-sm">
                 <i class="fa-solid fa-power-off"></i> Làm lại từ đầu
             </button>
         </div>
@@ -124,11 +121,8 @@
 
     <!-- Main Content: Danh sách câu hỏi -->
     <main class="flex-grow max-w-4xl mx-auto w-full px-4 py-8">
-        <div id="quiz-container" class="space-y-6">
-            <!-- Câu hỏi sẽ được render ở đây qua JavaScript -->
-        </div>
+        <div id="quiz-container" class="space-y-6"></div>
         
-        <!-- Nút cuộn lên đầu -->
         <div class="mt-8 flex justify-center pb-12">
             <button onclick="window.scrollTo({top: 0, behavior: 'smooth'})" class="px-6 py-3 bg-white border border-gray-300 shadow-sm text-gray-700 rounded-full font-medium hover:bg-gray-50 hover:text-indigo-600 transition flex items-center gap-2">
                 <i class="fa-solid fa-arrow-up"></i> Cuộn lên đầu
@@ -137,7 +131,7 @@
     </main>
 
     <script>
-        // 1. DỮ LIỆU CÂU HỎI VÀ ĐÁP ÁN (120 câu - Hoàn chỉnh 100%)
+        // 1. DỮ LIỆU CÂU HỎI VÀ ĐÁP ÁN (Đã sửa lỗi Q51 và chuẩn hóa 120 câu)
         const rawQuizData = [
             { id: 1, question: "Nội dung chính của chiến lược \"Diễn biến hoà bình\" là:", options: { A: "Chủ nghĩa đế quốc dùng sức mạnh quân sự để phá hoại, làm suy yếu từ bên trong các nước xã hội chủ nghĩa", B: "Kẻ thù sử dụng mọi thủ đoạn chính trị để phá hoại, làm suy yếu từ bên trong các nước xã hội chủ nghĩa", C: "Kẻ thù sử dụng mọi thủ đoạn kinh tế, chính trị, tư tưởng, văn hoá, xã hội, đối ngoại, an ninh... để phá hoại, làm suy yếu từ bên trong các nước xã hội chủ nghĩa.", D: "Dùng sức mạnh quân sự kết hợp trừng phạt kinh tế các nước" }, correct: "C" },
             { id: 2, question: "Chiến lược \"Diễn biến hoà bình\" là gì?", options: { A: "Là chiến lược cơ bản nhằm lật đổ chế độ chính trị của các nước tiến bộ, trước hết là các nước xã hội chủ nghĩa từ bên trong bằng biện pháp phi quân sự do chủ nghĩa đế quốc và các thế lực phản động tiến hành.", B: "Là chiến lược quân sự dùng bạo lực để lật đổ chế độ chính trị các nước", C: "Là chiến lược gây rối và bạo loạn chính trị lôi kéo chống phá từ bên trong các nước xã hội chủ nghĩa", D: "Là chiến lược thù địch của chủ nghĩa đế quốc đứng đầu là đế quốc Mỹ tấn công quân sự các nước xã hội chủ nghĩa" }, correct: "A" },
@@ -189,7 +183,7 @@
             { id: 48, question: "Hành vi vi phạm về đa dạng sinh học bao gồm: Bảo tồn và phát triển bền vững hệ sinh thái tự nhiên sẽ bị xử lý như thế nào?", options: { A: "Xử lý vi phạm hành chính", B: "Xử lý vi phạm cải tạo lao động khắc phục hậu quả", C: "Xử lý khắc phục cải tạo môi trường", D: "Xử lý hình sự, vi phạm hành chính và trách nhiệm dân sự" }, correct: "A" },
             { id: 49, question: "Nguyên nhân thuộc về phía đối tượng vi phạm về bảo vệ môi trường là:", options: { A: "Có mục đích thoả mãn ý thích cá nhân", B: "Có mục đích tư lợi cho cơ quan, tổ chức", C: "Có động cơ, mục đích tư lợi cá nhân, vụ lợi và thu lợi bất chính về kinh tế.", D: "Có mục đích vụ lợi và thu lợi bất chính cho doanh nghiệp" }, correct: "C" },
             { id: 50, question: "An toàn giao thông là gì?", options: { A: "Là trạng thái giao thông công cộng ổn định, văn minh, không có sự cố đột xuất bất ngờ xảy ra", B: "Là sự an toàn, thông suốt và không bị xâm hại đối với người và phương tiện tham gia giao thông khi hoạt động", C: "Là hoạt động giao thông thông suốt, trật tự, an toàn, hạn chế đến mức thấp nhất vi phạm, tai nạn", D: "Là hoạt động giao thông hạn chế gây thiệt hại về người và tài sản." }, correct: "B" },
-            { id: 51, question: "Trật tự an toàn giao thông là gì?", options: { A: "Là trạng thái giao thông công cộng ổn định, văn minh, không có sự cố đột xuất bất ngờ", B: "Là hoạt động giao thông thông suốt, trật tự, an toàn, hạn chế đến mức thấp nhất vi phạm, tai nạn", C: "Là hoạt động giao thông hạn chế đến mức thấp nhất ùn tắc giao thông, gây thiệt hại về người và tài sản.", D: "Tất cả các nội dung trên" }, correct: "A" },
+            { id: 51, question: "Trật tự an toàn giao thông là gì?", options: { A: "Là trạng thái giao thông công cộng ổn định, văn minh, không có sự cố đột xuất bất ngờ", B: "Là hoạt động giao thông thông suốt, trật tự, an toàn, hạn chế đến mức thấp nhất vi phạm, tai nạn", C: "Là hoạt động giao thông hạn chế đến mức thấp nhất ùn tắc giao thông, gây thiệt hại về người và tài sản.", D: "Tất cả các nội dung trên" }, correct: "D" },
             { id: 52, question: "Vai trò của pháp luật về bảo đảm trật tự, an toàn giao thông?", options: { A: "Là quy định bắt buộc mọi công dân phải chấp hành khi tham gia giao thông", B: "Là ý chí của Nhà nước để chỉ đạo và tổ chức thực hiện bảo đảm trật tự, an toàn giao thông.", C: "Là quy định áp đặt và cưỡng chế công dân phải tuân thủ khi tham gia giao thông", D: "Là chế tài xử lý các hành vi vi phạm khi tham gia giao thông" }, correct: "B" },
             { id: 53, question: "Vai trò của pháp luật về bảo đảm trật tự, an toàn giao thông?", options: { A: "Là cơ sở, công cụ pháp lý quan trọng để thực hiện chức năng quản lý Nhà nước về bảo đảm trật tự an toàn giao thông", B: "Là điều khoản quy định xử lý vi phạm lĩnh vực giao thông", C: "Là các quy định xác định mức xử phạt vi phạm về trật tự an toàn giao thông", D: "Là ý chí Nhà nước bảo đảm giao thông không có tai nạn" }, correct: "A" },
             { id: 54, question: "Vi phạm pháp luật về bảo đảm trật tự, an toàn giao thông có mấy dạng vi phạm?", options: { A: "2 dạng vi phạm", B: "3 dạng vi phạm", C: "4 dạng vi phạm", D: "5 dạng vi phạm" }, correct: "A" },
@@ -263,33 +257,40 @@
 
         // 2. LOGIC ỨNG DỤNG
         const quizApp = {
-            questions: [...rawQuizData], // Danh sách hiện tại (có thể bị lọc hoặc đảo)
-            userAnswers: {}, // Format: { questionId: { selected: 'A', isCorrect: true } }
+            questions: [...rawQuizData],
+            userAnswers: {},
             totalQuestions: rawQuizData.length,
+            resetConfirmTimer: null,
             
             init() {
                 this.render();
                 this.updateStats();
             },
 
+            formatQuestionTitle(text) {
+                return text.replace(
+                    /(Tìm các câu trả lời sai:|Tìm câu trả lời sai:)/gi,
+                    '<span class="inline-block px-2 py-0.5 mr-1 text-red-700 bg-red-100 border border-red-300 rounded font-extrabold">$1</span>'
+                );
+            },
+
             render() {
                 const container = document.getElementById('quiz-container');
-                container.innerHTML = ''; // Clear hiện tại
+                container.innerHTML = '';
                 
-                if(this.questions.length === 0) {
+                if (this.questions.length === 0) {
                     container.innerHTML = `
                         <div class="text-center py-12 bg-white rounded-xl shadow-sm border border-gray-200">
                             <i class="fa-solid fa-check-double text-5xl text-green-500 mb-4"></i>
                             <h2 class="text-2xl font-bold text-gray-800">Tuyệt vời!</h2>
                             <p class="text-gray-500 mt-2">Bạn đã làm đúng hết các câu hoặc không có câu nào sai để làm lại.</p>
-                            <button onclick="quizApp.resetAll()" class="mt-6 px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition">Quay lại từ đầu</button>
+                            <button onclick="quizApp.forceReset()" class="mt-6 px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition">Quay lại từ đầu</button>
                         </div>
                     `;
                     return;
                 }
 
-                // Render danh sách câu hỏi
-                this.questions.forEach((q, index) => {
+                this.questions.forEach((q) => {
                     const hasAnswered = this.userAnswers[q.id] !== undefined;
                     const ansData = this.userAnswers[q.id];
                     
@@ -297,30 +298,24 @@
                     card.className = 'question-card bg-white rounded-2xl shadow-sm p-5 sm:p-6 mb-6 border border-gray-200 relative overflow-hidden';
                     card.setAttribute('data-id', q.id);
                     
-                    // Question HTML
                     let html = `
                         <h3 class="text-lg sm:text-xl font-bold text-gray-800 mb-4 leading-relaxed">
-                            <span class="text-indigo-600 mr-1">Câu ${q.id}:</span> ${q.question}
+                            <span class="text-indigo-600 mr-1">Câu ${q.id}:</span> ${this.formatQuestionTitle(q.question)}
                         </h3>
                         <div class="flex flex-col gap-3">
                     `;
                     
-                    // Options HTML
                     ['A', 'B', 'C', 'D'].forEach(opt => {
                         let optClass = "option-btn flex items-start gap-3 p-4 rounded-xl border-2 border-gray-100 cursor-pointer hover:border-indigo-300 hover:bg-indigo-50 bg-white text-gray-700 font-medium";
                         
-                        // Nếu câu này đã trả lời, áp dụng màu sắc và khóa click
                         if (hasAnswered) {
                             optClass += " disabled cursor-default";
                             
                             if (opt === q.correct) {
-                                // Luôn bôi xanh đáp án đúng
                                 optClass += " option-correct";
                             } else if (ansData.selected === opt && !ansData.isCorrect) {
-                                // Bôi đỏ nếu người dùng chọn sai option này
                                 optClass += " option-incorrect";
                             } else {
-                                // Làm mờ các đáp án không được chọn
                                 optClass += " option-dimmed border-transparent";
                             }
                         }
@@ -335,7 +330,6 @@
                     
                     html += `</div>`;
                     
-                    // Box thông báo kết quả (Chỉ hiện khi đã chọn)
                     if (hasAnswered) {
                         if (ansData.isCorrect) {
                             html += `<div class="mt-4 p-3 bg-green-50 border border-green-200 text-green-700 rounded-lg font-semibold flex items-center gap-2"><i class="fa-solid fa-circle-check"></i> Chính xác!</div>`;
@@ -343,7 +337,6 @@
                             html += `<div class="mt-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg font-semibold flex items-center gap-2"><i class="fa-solid fa-circle-xmark"></i> Sai rồi! Đáp án đúng là ${q.correct}.</div>`;
                         }
                     } else {
-                        // Div giữ chỗ cho thông báo
                         html += `<div id="feedback-${q.id}" class="mt-4 hidden p-3 rounded-lg font-semibold flex items-center gap-2 transition-all"></div>`;
                     }
 
@@ -353,38 +346,33 @@
             },
 
             selectOption(qId, selectedOpt) {
-                // Kiểm tra nếu đã trả lời rồi thì không làm gì cả
                 if (this.userAnswers[qId]) return;
 
-                // Lấy thông tin câu hỏi
                 const question = rawQuizData.find(q => q.id === qId);
                 const isCorrect = (selectedOpt === question.correct);
 
-                // Lưu trạng thái
                 this.userAnswers[qId] = {
                     selected: selectedOpt,
                     isCorrect: isCorrect
                 };
 
-                // Cập nhật giao diện của câu hỏi đó ngay lập tức (DOM Manipulation để tránh re-render toàn bộ)
                 const card = document.querySelector(`.question-card[data-id="${qId}"]`);
-                if(card) {
+                if (card) {
                     const options = card.querySelectorAll('.option-btn');
                     options.forEach(optEl => {
                         const optVal = optEl.getAttribute('data-opt');
-                        optEl.classList.add('disabled', 'cursor-default'); // Khóa nút
+                        optEl.classList.add('disabled', 'cursor-default');
                         optEl.classList.remove('cursor-pointer', 'hover:border-indigo-300', 'hover:bg-indigo-50');
 
                         if (optVal === question.correct) {
-                            optEl.classList.add('option-correct'); // Bôi xanh đáp án đúng
+                            optEl.classList.add('option-correct');
                         } else if (optVal === selectedOpt && !isCorrect) {
-                            optEl.classList.add('option-incorrect'); // Bôi đỏ nếu chọn sai
+                            optEl.classList.add('option-incorrect');
                         } else {
                             optEl.classList.add('option-dimmed', 'border-transparent');
                         }
                     });
 
-                    // Hiện thông báo
                     const feedback = card.querySelector(`#feedback-${qId}`);
                     feedback.classList.remove('hidden');
                     if (isCorrect) {
@@ -409,16 +397,13 @@
                     else incorrect++;
                 }
 
-                // Update text
                 document.getElementById('stat-correct').innerText = correct;
                 document.getElementById('stat-incorrect').innerText = incorrect;
                 document.getElementById('stat-progress').innerText = `${totalAnswered}/${this.totalQuestions}`;
                 
-                // Update Progress bar
-                const percent = (totalAnswered / this.totalQuestions) * 100;
+                const percent = this.totalQuestions > 0 ? (totalAnswered / this.totalQuestions) * 100 : 0;
                 document.getElementById('progress-bar-fill').style.width = `${percent}%`;
                 
-                // Enable/Disable nút Làm lại câu sai
                 const btnRedoWrong = document.getElementById('btn-redo-wrong');
                 if (incorrect > 0) {
                     btnRedoWrong.removeAttribute('disabled');
@@ -428,14 +413,10 @@
             },
 
             shuffleQuestions() {
-                // Thuật toán Fisher-Yates shuffle
                 for (let i = this.questions.length - 1; i > 0; i--) {
                     const j = Math.floor(Math.random() * (i + 1));
                     [this.questions[i], this.questions[j]] = [this.questions[j], this.questions[i]];
                 }
-                // Xóa trạng thái câu trả lời hiện tại để làm bài dạng random mới? 
-                // Theo logic ôn thi, khi đảo câu hỏi thường muốn làm lại. Hoặc chỉ hiển thị lại. 
-                // Ta chọn reset lại trạng thái cho set câu hỏi hiện tại.
                 this.userAnswers = {};
                 this.render();
                 this.updateStats();
@@ -443,19 +424,15 @@
             },
 
             redoIncorrect() {
-                // Lọc ra danh sách câu sai
                 const wrongIds = Object.keys(this.userAnswers)
                     .filter(id => !this.userAnswers[id].isCorrect)
                     .map(id => parseInt(id));
                 
-                if(wrongIds.length === 0) return;
+                if (wrongIds.length === 0) return;
 
                 this.questions = rawQuizData.filter(q => wrongIds.includes(q.id));
-                
-                // Xóa trạng thái trả lời của CHỈ NHỮNG CÂU SAI ĐÓ trong userAnswers
-                // hoặc reset toàn bộ stats về danh sách mới này. Để tiện lợi, ta reset userAnswers.
                 this.userAnswers = {};
-                this.totalQuestions = this.questions.length; // Cập nhật tổng số câu hiện tại
+                this.totalQuestions = this.questions.length;
                 
                 this.render();
                 this.updateStats();
@@ -463,26 +440,49 @@
             },
 
             resetAll() {
-                if(confirm("Bạn có chắc chắn muốn làm lại từ đầu toàn bộ 120 câu không?")) {
-                    this.questions = [...rawQuizData];
-                    this.userAnswers = {};
-                    this.totalQuestions = rawQuizData.length;
+                const btn = document.getElementById('btn-reset-all');
+                if (!btn.dataset.confirming) {
+                    btn.dataset.confirming = 'true';
+                    btn.className = 'flex-1 sm:flex-none px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-semibold transition flex items-center justify-center gap-2 border border-red-700 shadow-sm';
+                    btn.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Bấm lần nữa để xác nhận';
                     
-                    // Sắp xếp lại id theo thứ tự mặc định 1 -> 120
-                    this.questions.sort((a,b) => a.id - b.id);
-                    
-                    this.render();
-                    this.updateStats();
-                    window.scrollTo({top: 0, behavior: 'smooth'});
+                    this.resetConfirmTimer = setTimeout(() => {
+                        this.clearResetConfirm();
+                    }, 3000);
+                    return;
                 }
+
+                this.clearResetConfirm();
+                this.forceReset();
+            },
+
+            clearResetConfirm() {
+                const btn = document.getElementById('btn-reset-all');
+                if (btn) {
+                    delete btn.dataset.confirming;
+                    btn.className = 'flex-1 sm:flex-none px-4 py-2 bg-gray-50 text-gray-700 hover:bg-gray-100 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-2 border border-gray-200 shadow-sm';
+                    btn.innerHTML = '<i class="fa-solid fa-power-off"></i> Làm lại từ đầu';
+                }
+                if (this.resetConfirmTimer) {
+                    clearTimeout(this.resetConfirmTimer);
+                    this.resetConfirmTimer = null;
+                }
+            },
+
+            forceReset() {
+                this.questions = [...rawQuizData];
+                this.userAnswers = {};
+                this.totalQuestions = rawQuizData.length;
+                this.questions.sort((a, b) => a.id - b.id);
+                this.render();
+                this.updateStats();
+                window.scrollTo({top: 0, behavior: 'smooth'});
             }
         };
 
-        // Bắt đầu khởi tạo ứng dụng khi load xong trang
         document.addEventListener('DOMContentLoaded', () => {
             quizApp.init();
         });
-
     </script>
 </body>
 </html>
